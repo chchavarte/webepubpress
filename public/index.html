@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 EpubPress - Create Ebooks from Web Articles</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; margin-bottom: 40px; color: white; }
+        .header h1 { font-size: 3rem; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .header p { font-size: 1.2rem; opacity: 0.9; }
+        .card { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 16px; transition: border-color 0.3s ease; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #667eea; }
+        .url-input-group { display: flex; gap: 10px; margin-bottom: 10px; }
+        .url-input-group input { flex: 1; }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; text-decoration: none; display: inline-block; text-align: center; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn-small { padding: 8px 16px; font-size: 14px; }
+        .url-list { list-style: none; margin-top: 10px; }
+        .url-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8f9fa; border-radius: 6px; margin-bottom: 8px; }
+        .url-item span { flex: 1; word-break: break-all; margin-right: 10px; }
+        .progress-container { display: none; text-align: center; padding: 20px; }
+        .progress-bar { width: 100%; height: 8px; background: #e1e5e9; border-radius: 4px; overflow: hidden; margin: 20px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); width: 0%; transition: width 0.3s ease; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+        .result-container { display: none; text-align: center; }
+        .download-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+        .error-message { background: #f8d7da; color: #721c24; padding: 12px; border-radius: 6px; margin-top: 10px; display: none; }
+        .success-message { background: #d4edda; color: #155724; padding: 12px; border-radius: 6px; margin-top: 10px; display: none; }
+        .footer { text-align: center; color: white; margin-top: 40px; opacity: 0.8; }
+        .footer a { color: white; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+        @media (max-width: 768px) { .container { padding: 15px; } .header h1 { font-size: 2rem; } .card { padding: 20px; } .download-buttons { flex-direction: column; } .url-input-group { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 EpubPress</h1>
+            <p>Create lightweight ebooks from web articles (no images)</p>
+        </div>
+        
+        <div class="card">
+            <div id="book-form">
+                <h2>Create Your Ebook</h2>
+                
+                <div class="form-group">
+                    <label for="book-title">Book Title *</label>
+                    <input type="text" id="book-title" placeholder="Enter your book title" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="book-description">Description</label>
+                    <textarea id="book-description" rows="3" placeholder="Brief description of your book"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="book-author">Author</label>
+                    <input type="text" id="book-author" placeholder="Your name">
+                </div>
+                
+                <div class="form-group">
+                    <label>URLs to Include *</label>
+                    <div class="url-input-group">
+                        <input type="url" id="url-input" placeholder="https://example.com/article">
+                        <button type="button" id="add-url-btn" class="btn btn-secondary">Add URL</button>
+                    </div>
+                    
+                    <ul id="url-list" class="url-list"></ul>
+                    
+                    <p style="font-size: 14px; color: #666; margin-top: 10px;">
+                        Add web articles, blog posts, or any web pages. Images will be excluded to keep file size small.
+                    </p>
+                </div>
+                
+                <button type="button" id="create-book-btn" class="btn btn-primary" disabled>
+                    📖 Create Ebook
+                </button>
+                
+                <div id="error-message" class="error-message"></div>
+                <div id="success-message" class="success-message"></div>
+            </div>
+            
+            <div id="progress-container" class="progress-container">
+                <h3>Creating Your Ebook</h3>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <p id="progress-message">Initializing...</p>
+                <p style="font-size: 14px; color: #666;">Processing articles and generating EPUB file...</p>
+            </div>
+            
+            <div id="result-container" class="result-container">
+                <h3 id="result-title">Your Book is Ready!</h3>
+                <p>Your lightweight ebook has been created (images excluded for smaller file size).</p>
+                
+                <div class="download-buttons">
+                    <button type="button" class="btn btn-success" onclick="downloadBook()">
+                        📱 Download EPUB
+                    </button>
+                </div>
+                
+                <button type="button" id="new-book-btn" class="btn btn-primary" style="margin-top: 20px;">
+                    ➕ Create Another Book
+                </button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>How It Works</h3>
+            <ol style="padding-left: 20px;">
+                <li>Add URLs of articles or web pages you want to include</li>
+                <li>Fill in your book details (title, description, author)</li>
+                <li>Click "Create Ebook" and wait for processing</li>
+                <li>Download your lightweight EPUB file</li>
+            </ol>
+            
+            <h3 style="margin-top: 30px;">Features</h3>
+            <ul style="padding-left: 20px;">
+                <li>✅ Text-only content for smaller file sizes</li>
+                <li>✅ Clean formatting and typography</li>
+                <li>✅ Direct article content (no table of contents)</li>
+                <li>✅ Compatible with all EPUB readers</li>
+                <li>❌ Images excluded to keep files lightweight</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>Made with ❤️ by <a href="http://haroldtreen.com">Harold</a></p>
+        <p><a href="https://github.com/haroldtreen/epub-press">Original EpubPress</a></p>
+    </div>
+
+    <script>
+        class EpubPressApp {
+            constructor() {
+                this.urls = [];
+                this.currentBookId = null;
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.loadFromLocalStorage();
+            }
+
+            bindEvents() {
+                document.getElementById('add-url-btn').addEventListener('click', () => this.addUrl());
+                document.getElementById('url-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') this.addUrl(); });
+                document.getElementById('create-book-btn').addEventListener('click', () => this.createBook());
+                document.getElementById('new-book-btn').addEventListener('click', () => this.resetForm());
+            }
+
+            addUrl() {
+                const urlInput = document.getElementById('url-input');
+                const url = urlInput.value.trim();
+
+                if (!url) { this.showError('Please enter a URL'); return; }
+                if (!this.isValidUrl(url)) { this.showError('Please enter a valid URL'); return; }
+                if (this.urls.includes(url)) { this.showError('URL already added'); return; }
+
+                this.urls.push(url);
+                urlInput.value = '';
+                this.updateUrlList();
+                this.saveToLocalStorage();
+                this.hideError();
+            }
+
+            removeUrl(url) {
+                this.urls = this.urls.filter(u => u !== url);
+                this.updateUrlList();
+                this.saveToLocalStorage();
+            }
+
+            updateUrlList() {
+                const urlList = document.getElementById('url-list');
+                urlList.innerHTML = '';
+
+                this.urls.forEach(url => {
+                    const li = document.createElement('li');
+                    li.className = 'url-item';
+                    li.innerHTML = `<span>${url}</span><button class="btn btn-secondary btn-small" onclick="app.removeUrl('${url}')">Remove</button>`;
+                    urlList.appendChild(li);
+                });
+
+                document.getElementById('create-book-btn').disabled = this.urls.length === 0;
+            }
+
+            async createBook() {
+                const title = document.getElementById('book-title').value.trim();
+                const description = document.getElementById('book-description').value.trim();
+                const author = document.getElementById('book-author').value.trim();
+
+                if (!title) { this.showError('Please enter a book title'); return; }
+                if (this.urls.length === 0) { this.showError('Please add at least one URL'); return; }
+
+                const bookData = {
+                    title,
+                    description: description || 'Created with EpubPress',
+                    author: author || 'EpubPress User',
+                    urls: this.urls
+                };
+
+                try {
+                    this.showProgress('Creating your ebook...');
+                    
+                    const response = await fetch('/api/v1/books', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(bookData)
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.error || `HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    this.currentBookId = result.id;
+                    this.checkBookStatus();
+                    
+                } catch (error) {
+                    console.error('Error creating book:', error);
+                    this.hideProgress();
+                    this.showError('Failed to create book: ' + error.message);
+                }
+            }
+
+            async checkBookStatus() {
+                if (!this.currentBookId) return;
+
+                try {
+                    const response = await fetch(`/api/v1/books/${this.currentBookId}/status`);
+                    const status = await response.json();
+
+                    if (status.progress !== undefined) this.updateProgress(status.progress);
+                    if (status.message) this.updateProgressMessage(status.message);
+
+                    if (response.status === 200) {
+                        this.showResult();
+                    } else if (response.status === 202) {
+                        setTimeout(() => this.checkBookStatus(), 2000);
+                    } else {
+                        throw new Error(status.error || status.message || 'Unknown error');
+                    }
+
+                } catch (error) {
+                    console.error('Error checking book status:', error);
+                    this.hideProgress();
+                    this.showError('Failed to check book status: ' + error.message);
+                }
+            }
+
+            showProgress(message) {
+                document.getElementById('book-form').style.display = 'none';
+                document.getElementById('progress-container').style.display = 'block';
+                document.getElementById('result-container').style.display = 'none';
+                document.getElementById('progress-message').textContent = message;
+                this.updateProgress(0);
+            }
+
+            updateProgress(percentage) {
+                document.getElementById('progress-fill').style.width = `${percentage}%`;
+            }
+
+            updateProgressMessage(message) {
+                document.getElementById('progress-message').textContent = message;
+            }
+
+            hideProgress() {
+                document.getElementById('progress-container').style.display = 'none';
+                document.getElementById('book-form').style.display = 'block';
+            }
+
+            showResult() {
+                document.getElementById('progress-container').style.display = 'none';
+                document.getElementById('result-container').style.display = 'block';
+                
+                const title = document.getElementById('book-title').value || 'Your Book';
+                document.getElementById('result-title').textContent = `${title} is ready!`;
+            }
+
+            resetForm() {
+                document.getElementById('book-title').value = '';
+                document.getElementById('book-description').value = '';
+                document.getElementById('book-author').value = '';
+                document.getElementById('url-input').value = '';
+                
+                this.urls = [];
+                this.currentBookId = null;
+                this.updateUrlList();
+                
+                document.getElementById('book-form').style.display = 'block';
+                document.getElementById('progress-container').style.display = 'none';
+                document.getElementById('result-container').style.display = 'none';
+                
+                this.hideError();
+                this.hideSuccess();
+                this.clearLocalStorage();
+            }
+
+            showError(message) {
+                const errorDiv = document.getElementById('error-message');
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+                setTimeout(() => this.hideError(), 5000);
+            }
+
+            hideError() { document.getElementById('error-message').style.display = 'none'; }
+
+            showSuccess(message) {
+                const successDiv = document.getElementById('success-message');
+                successDiv.textContent = message;
+                successDiv.style.display = 'block';
+                setTimeout(() => this.hideSuccess(), 5000);
+            }
+
+            hideSuccess() { document.getElementById('success-message').style.display = 'none'; }
+
+            isValidUrl(string) {
+                try { new URL(string); return true; } catch (_) { return false; }
+            }
+
+            saveToLocalStorage() {
+                const data = {
+                    urls: this.urls,
+                    title: document.getElementById('book-title').value,
+                    description: document.getElementById('book-description').value,
+                    author: document.getElementById('book-author').value
+                };
+                localStorage.setItem('epubpress-draft', JSON.stringify(data));
+            }
+
+            loadFromLocalStorage() {
+                const saved = localStorage.getItem('epubpress-draft');
+                if (saved) {
+                    try {
+                        const data = JSON.parse(saved);
+                        this.urls = data.urls || [];
+                        document.getElementById('book-title').value = data.title || '';
+                        document.getElementById('book-description').value = data.description || '';
+                        document.getElementById('book-author').value = data.author || '';
+                        this.updateUrlList();
+                    } catch (e) {
+                        console.error('Error loading from localStorage:', e);
+                    }
+                }
+            }
+
+            clearLocalStorage() { localStorage.removeItem('epubpress-draft'); }
+        }
+
+        function downloadBook() {
+            if (!window.app.currentBookId) return;
+            const url = `/api/v1/books/${window.app.currentBookId}/download`;
+            window.open(url, '_blank');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.app = new EpubPressApp();
+        });
+    </script>
+</body>
+</html>
